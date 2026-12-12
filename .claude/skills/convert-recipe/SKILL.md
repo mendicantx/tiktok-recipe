@@ -1,11 +1,28 @@
 ---
 name: convert-recipe
-description: Convert a TikTok recipe video link into a written recipe and post it to the Recipe Box app. Use when the user says "convert this recipe", pastes a tiktok.com / vt.tiktok.com / vm.tiktok.com link, or asks to add a TikTok recipe to the recipe box.
+description: Convert a recipe link (a TikTok, YouTube or Reddit video, or a recipe web page) into a written recipe and post it to the Recipe Box app. Use when the user says "convert this recipe", pastes a tiktok.com / vt.tiktok.com / vm.tiktok.com, youtube.com or recipe site link, or asks to add recipes (including from their bookmarks) to the recipe box.
 ---
 
-# Convert a TikTok recipe
+# Convert a recipe
 
-Run everything from the project root (`E:\workspaces\tiktok_recipe`). Handle each URL on its own; one failure must not stop the others.
+Run everything from the project root (`E:\workspaces\personal\tiktok_recipe`). Handle each URL on its own; one failure must not stop the others.
+
+- **Recipe web pages** (food blogs, Delish, Taste of Home and the like): follow **Web recipes** below.
+- **Videos** (TikTok, YouTube, Reddit video posts): follow steps 1 to 5.
+
+## Web recipes
+
+```bash
+py -3.12 extractor/web_extract.py "<url>" ["<url>" ...]
+```
+
+It reads the schema.org Recipe the page embeds and writes `work/web-<slug>/` with `meta.json`, `recipe.json` (already filled in) and `cover.jpg`. It prints one line per URL: the folder, or `FAILED <url>: <reason>`.
+
+- Read each `recipe.json` before publishing. The ingredient parser splits lines into quantity, unit, item and note; check for an amount left in `item`, a real ingredient name pushed into `note`, two ingredients joined with "AND", and section headers listed as ingredients. Fix them by hand, and tidy titles like "Best X Recipe - How to Make X".
+- `FAILED ... no schema.org Recipe`: the page has no recipe data. Read the page and write `recipe.json` yourself with the rules in step 3, and a `meta.json` with `source_url` and `site`.
+- A bookmark pointing at a site's home page or a `?p=123` link is fine: the extractor keeps the query when it identifies the page.
+
+Then publish it with step 4. Web recipes have no video id; the app spots a re-import by `source_url`.
 
 ## 1. Extract
 
@@ -13,7 +30,7 @@ Run everything from the project root (`E:\workspaces\tiktok_recipe`). Handle eac
 py -3.12 extractor/extract.py "<url>"
 ```
 
-Prints `work/<video_id>/meta.json`. The folder also has `transcript.txt` and `frames/frame_NN.jpg`. The video itself is already deleted.
+yt-dlp handles TikTok, YouTube and Reddit video links. Prints `work/<video_id>/meta.json`. The folder also has `transcript.txt` and `frames/frame_NN.jpg`. The video itself is already deleted.
 
 If yt-dlp fails with "Unexpected response", "Unable to extract" or any other extractor error, TikTok has probably changed its site. Upgrade once and retry:
 
@@ -55,12 +72,12 @@ Rules:
 ## 4. Publish
 
 ```bash
-py -3.12 extractor/publish.py work/<video_id>
+py -3.12 extractor/publish.py work/<job> [work/<job> ...]
 ```
 
-It reads `RECIPES_URL` and `RECIPES_API_TOKEN` from `extractor/.env` and prints the recipe URL. The job folder is deleted after it posts successfully.
+It takes several job folders at once and reads `RECIPES_URL` and `RECIPES_API_TOKEN` from `extractor/.env` and prints each recipe URL. Each job folder is deleted after it posts successfully.
 
-- `ALREADY EXISTS`: the video was converted before. Ask the user before re-running with `--overwrite`, which replaces the existing recipe. The site has no edit or delete for now, so `--overwrite` is also how to fix a bad conversion.
+- `ALREADY EXISTS`: the video or page was converted before. Ask the user before re-running with `--overwrite`, which replaces the existing recipe. The site has no edit or delete for now, so `--overwrite` is also how to fix a bad conversion.
 - `HTTP 401`: the token in `extractor/.env` doesn't match the app's `recipes_api_token` credential.
 - Connection refused while pointed at localhost: start the app with `bin/dev`, or point `RECIPES_URL` at production.
 

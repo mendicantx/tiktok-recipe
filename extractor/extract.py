@@ -39,8 +39,10 @@ def find_ffmpeg() -> str:
 
 def download(url: str, dest: Path, ffmpeg: str) -> tuple[dict, Path]:
     opts = {
-        # smallest mp4 that still has readable on-screen text
-        "format": "best[height<=720][ext=mp4]/best[ext=mp4]/best",
+        # smallest mp4 that still has readable on-screen text. TikTok serves single
+        # files; YouTube and Reddit serve video and audio apart, merged by ffmpeg.
+        "format": "best[height<=720][ext=mp4]/bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/best",
+        "merge_output_format": "mp4",
         "outtmpl": str(dest / "%(id)s.%(ext)s"),
         "ffmpeg_location": str(Path(ffmpeg).parent),
         "quiet": True,

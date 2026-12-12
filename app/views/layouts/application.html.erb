@@ -14,7 +14,7 @@
       <%= yield :social %>
     <% else %>
       <%= social_meta_tags(title: ApplicationHelper::SITE_NAME,
-                           description: "Our family's recipes, saved from TikTok.",
+                           description: "Our family's recipes, saved from TikTok and the web.",
                            image: Recipe.joins(:cover_attachment).order(created_at: :desc).first&.cover) %>
     <% end %>
 

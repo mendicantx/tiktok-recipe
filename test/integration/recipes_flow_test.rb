@@ -1,8 +1,8 @@
 require "test_helper"
 
 class RecipesFlowTest < ActionDispatch::IntegrationTest
-  def create_recipe(title, ingredient: "salt", estimated: false)
-    Recipe.new(title: title, creator: "cook", transcript: "words", notes: [ "n" ]).tap do |r|
+  def create_recipe(title, ingredient: "salt", estimated: false, **attrs)
+    Recipe.new(title: title, creator: "cook", transcript: "words", notes: [ "n" ], **attrs).tap do |r|
       r.ingredients.build(item: ingredient, estimated: estimated)
       r.steps.build(body: "Boil.")
       r.save!
@@ -32,8 +32,30 @@ class RecipesFlowTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", "/recipes/new", count: 0
   end
 
+  test "video recipes credit the @creator and link the original video" do
+    recipe = create_recipe("Soup", video_id: "123", source_url: "https://www.tiktok.com/@cook/video/123")
+    get recipe_path(recipe)
+    assert_select "dd", "@cook"
+    assert_select "a", "Original video ↗"
+    assert_match "Original transcript &amp; caption", response.body
+  end
+
+  test "web recipes credit the site and link the original recipe" do
+    recipe = create_recipe("Soup", creator: "Taste of Home", transcript: nil, caption: "A cosy soup.",
+                                   source_url: "https://www.tasteofhome.com/recipes/soup/")
+    get recipe_path(recipe)
+    assert_select "dd", "Taste of Home"
+    assert_select "a", "Original recipe ↗"
+    assert_match "About this recipe", response.body
+    assert_select "meta[property='og:description'][content*='From Taste of Home']"
+
+    get root_path
+    assert_select "p", /Taste of Home/
+    assert_no_match "@Taste of Home", response.body
+  end
+
   test "pages carry link-preview tags with a directly fetchable cover image" do
-    recipe = create_recipe("Soup")
+    recipe = create_recipe("Soup", video_id: "123")
     recipe.cover.attach(fixture_file_upload("cover.jpg", "image/jpeg"))
 
     get recipe_path(recipe)

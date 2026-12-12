@@ -20,7 +20,7 @@
           <div class="p-4">
             <h2 class="font-serif text-lg font-semibold leading-snug group-hover:text-accent"><%= recipe.title %></h2>
             <p class="mt-1 text-sm text-muted">
-              <%= [ recipe.creator && "@#{recipe.creator}", recipe.total_time ].compact.join(" · ") %>
+              <%= [ recipe_creator(recipe), recipe.total_time ].compact.join(" · ") %>
             </p>
           </div>
         <% end %>
@@ -31,7 +31,7 @@
   <% else %>
     <div class="rounded-lg border border-dashed border-line p-12 text-center">
       <p class="font-serif text-xl">No recipes yet.</p>
-      <p class="mt-2 text-sm text-muted">Recipes show up here once they're converted from TikTok.</p>
+      <p class="mt-2 text-sm text-muted">Recipes show up here once they're converted from TikTok or imported from the web.</p>
     </div>
   <% end %>
 <% end %>

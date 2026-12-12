@@ -16,6 +16,12 @@ class Recipe < ApplicationRecord
       .distinct
   }
 
+  # Recipes converted from a video (TikTok, Reddit, YouTube) carry the video's id;
+  # recipes imported from a web page don't.
+  def video?
+    video_id.present?
+  end
+
   def estimated_quantities?
     ingredients.any?(&:estimated?)
   end
