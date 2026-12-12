@@ -47,6 +47,30 @@ class ApiRecipesTest < ActionDispatch::IntegrationTest
     assert_equal 2, Recipe.sole.ingredients.count
   end
 
+  WEB_PAYLOAD = PAYLOAD.merge(video_id: nil, transcript: nil, creator: "Taste of Home",
+                              source_url: "https://www.tasteofhome.com/recipes/pizza-meat-loaf-cups/").freeze
+
+  test "matches web recipes, which have no video id, by source url" do
+    post_recipe(WEB_PAYLOAD)
+    assert_response :created
+    post_recipe(WEB_PAYLOAD.merge(title: "Changed"))
+    assert_response :conflict
+
+    post_recipe(WEB_PAYLOAD.merge(source_url: "https://example.com/other-recipe/"))
+    assert_response :created
+    post_recipe(WEB_PAYLOAD.merge(title: "Changed"), overwrite: "1")
+    assert_response :created
+    assert_equal 2, Recipe.count
+    assert_equal "Changed", Recipe.find_by(source_url: WEB_PAYLOAD[:source_url]).title
+  end
+
+  test "a web recipe does not clash with a video recipe at the same url" do
+    post_recipe
+    post_recipe(WEB_PAYLOAD.merge(source_url: PAYLOAD[:source_url]))
+    assert_response :created
+    assert_equal 2, Recipe.count
+  end
+
   test "rejects a recipe without a title" do
     post_recipe(PAYLOAD.merge(title: ""))
     assert_response :unprocessable_content

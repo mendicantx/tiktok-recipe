@@ -1,12 +1,14 @@
 # Builds a Recipe from the JSON the convert-recipe skill produces
 # (extractor meta + transcript + Claude's parsed recipe, flattened).
+# Video recipes are matched to existing ones by video_id; web recipes,
+# which have none, by source_url.
 class RecipeImport
   class Duplicate < StandardError
     attr_reader :recipe
 
     def initialize(recipe)
       @recipe = recipe
-      super("recipe for video #{recipe.video_id} already exists")
+      super("recipe for #{recipe.video_id ? "video #{recipe.video_id}" : recipe.source_url} already exists")
     end
   end
 
@@ -40,7 +42,12 @@ class RecipeImport
 
   def find_or_initialize
     video_id = @payload["video_id"].presence
-    existing = video_id && Recipe.find_by(video_id: video_id)
+    source_url = @payload["source_url"].presence
+    existing = if video_id
+      Recipe.find_by(video_id: video_id)
+    elsif source_url
+      Recipe.find_by(video_id: nil, source_url: source_url)
+    end
     raise Duplicate, existing if existing && !@overwrite
     existing || Recipe.new
   end

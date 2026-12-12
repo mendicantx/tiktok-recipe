@@ -19,8 +19,14 @@ module ApplicationHelper
     }, "\n")
   end
 
+  # "@handle" for a video creator, the site's name for a web recipe.
+  def recipe_creator(recipe)
+    return if recipe.creator.blank?
+    recipe.video? ? "@#{recipe.creator}" : recipe.creator
+  end
+
   def recipe_summary(recipe)
-    parts = [ recipe.creator && "From @#{recipe.creator}", recipe.total_time, recipe.servings ].compact_blank
+    parts = [ recipe_creator(recipe)&.then { "From #{it}" }, recipe.total_time, recipe.servings ].compact_blank
     items = recipe.ingredients.map(&:item).first(6)
     [ parts.join(" · "), items.any? ? "#{items.join(', ')}#{'…' if recipe.ingredients.size > 6}" : nil ].compact_blank.join(". ")
   end
